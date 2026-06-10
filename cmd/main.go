@@ -6,6 +6,7 @@ import (
 	"api-gateway/internal/routes"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
@@ -21,8 +22,13 @@ func main() {
 
 	handler := middleware.LoggingMiddleware(mux)
 
-	log.Println("Starting server on port 8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
 
-	http.ListenAndServe(":8080", handler)
+	log.Printf("Starting server on port %s", port)
+
+	http.ListenAndServe(":"+port, handler)
 
 }
