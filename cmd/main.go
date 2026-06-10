@@ -6,13 +6,25 @@ import (
 	"api-gateway/internal/routes"
 	"log"
 	"net/http"
+	"os"
 )
 
+func getEnv(key, defaultValue string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return defaultValue
+}
+
 func main() {
+	authServiceURL := getEnv("AUTH_SERVICE_URL", "http://auth-service.railway.internal:8081")
+	workersServiceURL := getEnv("WORKERS_SERVICE_URL", "http://localhost:8082")
+	port := getEnv("PORT", "8080")
+
 	mux := http.NewServeMux()
 
-	authProxy := proxy.NewProxy("http://localhost:8081")
-	workersProxy := proxy.NewProxy("http://localhost:8082")
+	authProxy := proxy.NewProxy(authServiceURL)
+	workersProxy := proxy.NewProxy(workersServiceURL)
 
 	// Оборачиваем сервис работников проверкой токена
 	protectedWorkers := middleware.AuthMiddleware(workersProxy)
@@ -21,8 +33,8 @@ func main() {
 
 	handler := middleware.LoggingMiddleware(mux)
 
-	log.Println("Starting server on port 8080")
+	log.Printf("Starting server on port %s", port)
 
-	http.ListenAndServe(":8080", handler)
+	http.ListenAndServe(":"+port, handler)
 
 }
