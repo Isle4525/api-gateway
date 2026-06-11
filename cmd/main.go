@@ -6,13 +6,29 @@ import (
 	"api-gateway/internal/routes"
 	"log"
 	"net/http"
+	"os"
 )
 
 func main() {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	authURL := os.Getenv("AUTH_SERVICE_URL")
+	if authURL == "" {
+		authURL = "http://localhost:8081"
+	}
+
+	workersURL := os.Getenv("WORKERS_SERVICE_URL")
+	if workersURL == "" {
+		workersURL = "http://localhost:8082"
+	}
+
 	mux := http.NewServeMux()
 
-	authProxy := proxy.NewProxy("http://localhost:8081")
-	workersProxy := proxy.NewProxy("http://localhost:8082")
+	authProxy := proxy.NewProxy(authURL)
+	workersProxy := proxy.NewProxy(workersURL)
 
 	// Оборачиваем сервис работников проверкой токена
 	protectedWorkers := middleware.AuthMiddleware(workersProxy)
@@ -21,8 +37,10 @@ func main() {
 
 	handler := middleware.LoggingMiddleware(mux)
 
-	log.Println("Starting server on port 8080")
+	log.Printf("Starting server on port %s", port)
 
-	http.ListenAndServe(":8080", handler)
-
+	err := http.ListenAndServe(":"+port, handler)
+	if err != nil {
+		log.Fatal(err)
+	}
 }

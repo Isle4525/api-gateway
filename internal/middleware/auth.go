@@ -3,15 +3,23 @@ package middleware
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 // В реальном проекте выносите это в .env или конфиг!
-var jwtSecret = []byte("sjd")
+func getJwtSecret() []byte {
+	secret := os.Getenv("JWT_SECRET")
+	if secret == "" {
+		return []byte("sjd") // Дефолтное значение для разработки
+	}
+	return []byte(secret)
+}
 
 func AuthMiddleware(next http.Handler) http.Handler {
+	jwtSecret := getJwtSecret()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
