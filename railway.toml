@@ -1,0 +1,7 @@
+[build]
+builder = "nixpacks"
+
+[deploy]
+startCommand = "go run cmd/main.go"
+restartPolicyType = "on-failure"
+healthCheckTimeout = 100
